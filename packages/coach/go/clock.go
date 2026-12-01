@@ -31,6 +31,17 @@ func (c *matchClock) now() (float64, bool) {
 	}
 	return gameClock(c.tick, c.interval, c.rules)
 }
+func (c *matchClock) nowWithCurTime() (float64, float64, bool) {
+	gt, ok := c.now()
+	if !ok || c.rules == nil {
+		return 0, 0, false
+	}
+	start, ok := numeric(c.rules.Get("m_pGameRules.m_flGameStartTime")).(float64)
+	if !ok || start <= 0 {
+		return 0, 0, false
+	}
+	return gt, gt + start, true
+}
 func (c *matchClock) observeEnd(row Row) {
 	if row["type"] != "DOTA_COMBATLOG_TEAM_BUILDING_KILL" {
 		return
@@ -46,5 +57,18 @@ func objectiveRow(now func() (float64, bool), kind, building, id string) Row {
 	if t, known := now(); known {
 		row["t"] = t
 	}
+	return row
+}
+
+func objectiveRowWithDetails(now func() (float64, bool), kind, building, id string, x, y float64, hasPos bool, maxHP interface{}) Row {
+	row := objectiveRow(now, kind, building, id)
+	if hasPos && isFinite(x) && isFinite(y) {
+		row["x"] = x
+		row["y"] = y
+	} else {
+		row["x"] = nil
+		row["y"] = nil
+	}
+	row["max_hp"] = numeric(maxHP)
 	return row
 }

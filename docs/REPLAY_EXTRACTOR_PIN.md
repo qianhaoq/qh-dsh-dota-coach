@@ -48,3 +48,39 @@ slot/hero metadata and horn-relative pause-adjusted clock semantics.
 
 Validation: `go test ./...` in `packages/coach/go`; script build and checksum
 comparison; the site offline submit/worker QA against existing 908 bytes.
+
+## Trace v5 changelog (unpinned source changes)
+
+The measured SHA-256 above (`e7de32e0...`) remains the pinned **v4** binary
+checksum from `aa67b52d70d43a8dd2057fadb59061c4532f69ea`; update that pin only
+after running `scripts/build-replay-extractor.sh` on the merged v5 commit with
+Go `1.27.3` and recording the fresh measured SHA-256.
+
+Extractor v5 (`tacticalVersion = 5`, backward-compatible with v4 fields) adds:
+
+- **Live lane creep wave fronts (`trace/waves.jsonl`)**: 1 Hz sampling of alive
+  `CDOTA_BaseNPC_Creep_Lane` / `CDOTA_BaseNPC_Creep_Siege` entities classified
+  into `top` / `mid` / `bot` corridors with leading cluster `{ x, y, count }`
+  (or `{ count: 0 }` when `t >= 0` and 0 creeps are alive on that side; omitted
+  pre-horn when absent).
+- **Hero economy, buyback & facet fields (`trace/states.jsonl`)**: `xp`
+  (`m_iCurrentXP`, fallback `CDOTA_Data*` `m_iTotalEarnedXP`), `reliable_gold`,
+  `unreliable_gold`, `buyback_cd` (pause-adjusted remaining seconds from
+  `m_flBuybackCooldownTime`), and `facet` (`m_iSelectedHeroVariant` /
+  `m_nSelectedHeroFacet` / `m_iHeroFacetKey`), staying `null` when unknown.
+- **v4 gap fixes (`trace/states.jsonl`)**: keeps learned `special_bonus*`
+  talents when `m_iLevel > 0` (filtering unlearned talents) and expands
+  `m_hItems` from 17 to 18 slots to capture slot 17 (neutral enchantment), and
+  `m_vecAbilities` to 32 slots.
+- **Macro & objective events**: keeps non-hero `DOTA_COMBATLOG_DEATH` for
+  `npc_dota_roshan`, `npc_dota_miniboss`, and `npc_dota_courier`; emits
+  `DOTA_RADAR_ALERT` (from `CDOTAUserMsg_RadarAlert`, with `x`/`y` kept `null`),
+  `DOTA_SCAN` (from `DOTA_UNIT_ORDER_RADAR` unit orders with coordinates), and
+  `DOTA_GLYPH` (on `CDOTAGamerules` glyph cooldown transitions); adds ward
+  deletion `hp` and `max_hp` to `trace/wards-native.jsonl`; adds building `x`,
+  `y`, and `max_hp` to `trace/objectives.jsonl`.
+- **CLI `--trace-only` flag** (default `false`): omits legacy `heroes.jsonl`
+  and `wards.jsonl` to reduce tmpfs output size on worker containers while
+  preserving `metadata.jsonl` hero identity mapping and all v5 trace files.
+- **Vision honesty**: `summary.visibility_verified` remains `false` (and
+  `tactical.visibility_verified` remains `false`).
