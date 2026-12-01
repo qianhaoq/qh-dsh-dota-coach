@@ -3,11 +3,14 @@ package main
 import (
 	"bytes"
 	"compress/bzip2"
-	"github.com/klauspost/compress/zstd"
+	"encoding/json"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/klauspost/compress/zstd"
 )
 
 func TestIdentityClassification(t *testing.T) {
@@ -149,5 +152,85 @@ func TestClockEndRequiresFortBuildingKill(t *testing.T) {
 	c.observeEnd(Row{"type": "DOTA_COMBATLOG_TEAM_BUILDING_KILL", "target": "npc_dota_badguys_fort", "t": 1906.767})
 	if c.basis["game_end"].(Row)["t"] != 1906.767 {
 		t.Fatal(c.basis)
+	}
+}
+
+func TestObjectiveRowWithDetailsIncludesCoordinatesAndMaxHP(t *testing.T) {
+	row := objectiveRowWithDetails(func() (float64, bool) { return 900.5, true }, "CDOTA_BaseNPC_Tower", "npc_dota_badguys_tower1_mid", "99:1", 512, 640, true, int32(1800))
+	if row["t"] != 900.5 || row["x"] != float64(512) || row["y"] != float64(640) || row["max_hp"] != int64(1800) {
+		t.Fatalf("unexpected objective details row: %v", row)
+	}
+	missing := objectiveRowWithDetails(func() (float64, bool) { return 0, false }, "CDOTA_BaseNPC_Barracks", "npc_dota_goodguys_melee_rax_top", "100:2", 0, 0, false, nil)
+	if missing["t"] != nil || missing["x"] != nil || missing["y"] != nil || missing["max_hp"] != nil {
+		t.Fatalf("missing objective details must stay nil: %v", missing)
+	}
+}
+
+func captureRunStdout(t *testing.T, args []string) (map[string]interface{}, error) {
+	t.Helper()
+	orig := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = w
+	runErr := run(args)
+	w.Close()
+	os.Stdout = orig
+	out, readErr := io.ReadAll(r)
+	r.Close()
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if runErr != nil {
+		return nil, runErr
+	}
+	var summary map[string]interface{}
+	if err := json.Unmarshal(bytes.TrimSpace(out), &summary); err != nil {
+		t.Fatalf("invalid summary JSON %q: %v", string(out), err)
+	}
+	return summary, nil
+}
+
+func TestTraceOnlyFlagAndSummaryV5Contract(t *testing.T) {
+	tiny := filepath.Join("..", "fixtures", "tiny.dem")
+
+	// Default mode writes legacy heroes.jsonl & wards.jsonl plus all v5 files including waves.jsonl.
+	defaultOut := filepath.Join(t.TempDir(), "default")
+	sumDefault, err := captureRunStdout(t, []string{tiny, defaultOut})
+	if err != nil {
+		t.Fatalf("default run failed: %v", err)
+	}
+	if sumDefault["trace_version"] != float64(5) || sumDefault["visibility_verified"] != false || sumDefault["trace_only"] != false {
+		t.Fatalf("unexpected default summary: %v", sumDefault)
+	}
+	tacticalDefault := sumDefault["tactical"].(map[string]interface{})
+	if tacticalDefault["version"] != float64(5) || tacticalDefault["visibility_verified"] != false {
+		t.Fatalf("unexpected tactical summary: %v", tacticalDefault)
+	}
+	for _, f := range []string{"heroes.jsonl", "wards.jsonl", "objectives.jsonl", "states.jsonl", "events.jsonl", "wards-native.jsonl", "waves.jsonl", "metadata.jsonl"} {
+		if _, err := os.Stat(filepath.Join(defaultOut, "trace", f)); err != nil {
+			t.Fatalf("expected %s in default mode: %v", f, err)
+		}
+	}
+
+	// --trace-only skips creating legacy heroes.jsonl & wards.jsonl while keeping all v5 trace files.
+	traceOnlyOut := filepath.Join(t.TempDir(), "trace-only")
+	sumTraceOnly, err := captureRunStdout(t, []string{tiny, traceOnlyOut, "--trace-only"})
+	if err != nil {
+		t.Fatalf("--trace-only run failed: %v", err)
+	}
+	if sumTraceOnly["trace_version"] != float64(5) || sumTraceOnly["visibility_verified"] != false || sumTraceOnly["trace_only"] != true {
+		t.Fatalf("unexpected --trace-only summary: %v", sumTraceOnly)
+	}
+	for _, omitted := range []string{"heroes.jsonl", "wards.jsonl"} {
+		if _, err := os.Stat(filepath.Join(traceOnlyOut, "trace", omitted)); !os.IsNotExist(err) {
+			t.Fatalf("expected %s to be skipped in --trace-only mode, stat err=%v", omitted, err)
+		}
+	}
+	for _, kept := range []string{"objectives.jsonl", "states.jsonl", "events.jsonl", "wards-native.jsonl", "waves.jsonl", "metadata.jsonl"} {
+		if _, err := os.Stat(filepath.Join(traceOnlyOut, "trace", kept)); err != nil {
+			t.Fatalf("expected %s in --trace-only mode: %v", kept, err)
+		}
 	}
 }

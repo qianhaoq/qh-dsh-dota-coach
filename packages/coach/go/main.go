@@ -42,11 +42,14 @@ func run(args []string) (err error) {
 	max := int64(4_000_000_000)
 	maxOutput := int64(4_000_000_000)
 	only := false
+	traceOnly := false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--quiet":
 		case "--decompress-only":
 			only = true
+		case "--trace-only":
+			traceOnly = true
 		case "--sample-every", "--max-bytes", "--max-output-bytes":
 			flag := args[i]
 			i++
@@ -81,7 +84,7 @@ func run(args []string) (err error) {
 		}
 	}
 	if in == "" || out == "" {
-		return errors.New("usage: dota-extract <input> <outdir> [--decompress-only] [--max-bytes N] [--sample-every N]")
+		return errors.New("usage: dota-extract <input> <outdir> [--decompress-only] [--trace-only] [--max-bytes N] [--max-output-bytes N] [--sample-every N]")
 	}
 	if err = os.MkdirAll(out, 0700); err != nil {
 		return err
@@ -112,16 +115,19 @@ func run(args []string) (err error) {
 	if err = os.MkdirAll(trace, 0700); err != nil {
 		return err
 	}
-	hs, err := os.Create(filepath.Join(trace, "heroes.jsonl"))
-	if err != nil {
-		return err
+	var hs, ws *os.File
+	if !traceOnly {
+		hs, err = os.Create(filepath.Join(trace, "heroes.jsonl"))
+		if err != nil {
+			return err
+		}
+		defer hs.Close()
+		ws, err = os.Create(filepath.Join(trace, "wards.jsonl"))
+		if err != nil {
+			return err
+		}
+		defer ws.Close()
 	}
-	defer hs.Close()
-	ws, err := os.Create(filepath.Join(trace, "wards.jsonl"))
-	if err != nil {
-		return err
-	}
-	defer ws.Close()
 	osf, err := os.Create(filepath.Join(trace, "objectives.jsonl"))
 	if err != nil {
 		return err
@@ -164,6 +170,11 @@ func run(args []string) (err error) {
 		return err
 	}
 	defer wardOutput.Close()
+	waveOutput, err := os.Create(filepath.Join(trace, "waves.jsonl"))
+	if err != nil {
+		return err
+	}
+	defer waveOutput.Close()
 	metadata, err := os.Create(filepath.Join(trace, "metadata.jsonl"))
 	if err != nil {
 		return err
@@ -183,7 +194,7 @@ func run(args []string) (err error) {
 		return nil
 	})
 	clock := &matchClock{interval: 1.0 / 30, basis: newClockBasis()}
-	tactical := registerTactical(p, states, events, wardOutput, encode, clock)
+	tactical := registerTactical(p, states, events, wardOutput, waveOutput, encode, clock)
 	heroKeys := map[int]string{}
 	entities := map[string]*manta.Entity{}
 	wards := map[string]Row{}
@@ -205,6 +216,9 @@ func run(args []string) (err error) {
 			resource = e
 		}
 		if strings.HasPrefix(name, "CDOTA_Unit_Hero_") {
+			if traceOnly {
+				return nil
+			}
 			if op.Flag(manta.EntityOpDeleted) || op.Flag(manta.EntityOpLeft) {
 				delete(entities, id)
 			} else {
@@ -213,6 +227,9 @@ func run(args []string) (err error) {
 			return nil
 		}
 		if name == "CDOTA_NPC_Observer_Ward" || name == "CDOTA_NPC_Observer_Ward_TrueSight" {
+			if traceOnly {
+				return nil
+			}
 			if op.Flag(manta.EntityOpDeleted) {
 				if old, ok := wards[id]; ok {
 					r := clone(old)
@@ -259,7 +276,8 @@ func run(args []string) (err error) {
 
 			objectives[id] = true
 			nobj++
-			return encode(osf, objectiveRow(clock.now, name, building, id))
+			x, y, hasPos := pos(e)
+			return encode(osf, objectiveRowWithDetails(clock.now, name, building, id, x, y, hasPos, e.Get("m_iMaxHealth")))
 		}
 		return nil
 	})
@@ -283,6 +301,9 @@ func run(args []string) (err error) {
 					}
 				}
 			}
+		}
+		if traceOnly {
+			return nil
 		}
 		ids := make([]string, 0, len(entities))
 		for id := range entities {
@@ -320,7 +341,7 @@ func run(args []string) (err error) {
 			return err
 		}
 	}
-	summary := Row{"ok": true, "trace_version": tacticalVersion, "tactical": *tactical, "samples": samples, "wards": nwards, "objectives": nobj, "ticks": p.Tick, "sample_every_ticks": every, "clock": clock.basis, "bytes": st.Size(), "output_bytes": total, "ms": time.Since(started).Milliseconds()}
+	summary := Row{"ok": true, "trace_version": tacticalVersion, "visibility_verified": false, "trace_only": traceOnly, "tactical": *tactical, "samples": samples, "wards": nwards, "objectives": nobj, "ticks": p.Tick, "sample_every_ticks": every, "clock": clock.basis, "bytes": st.Size(), "output_bytes": total, "ms": time.Since(started).Milliseconds()}
 	if matchID != 0 {
 		summary["match_id"] = matchID
 	}
@@ -354,7 +375,15 @@ func emit(r Row) error {
 }
 func asInt(v interface{}) (int64, bool) {
 	switch n := v.(type) {
+	case int8:
+		return int64(n), true
+	case int16:
+		return int64(n), true
 	case int32:
+		return int64(n), true
+	case uint8:
+		return int64(n), true
+	case uint16:
 		return int64(n), true
 	case uint32:
 		return int64(n), true
@@ -363,8 +392,6 @@ func asInt(v interface{}) (int64, bool) {
 	case int64:
 		return n, true
 	case int:
-		return int64(n), true
-	case uint8:
 		return int64(n), true
 	}
 	return 0, false
