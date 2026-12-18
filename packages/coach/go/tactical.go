@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/dotabuff/manta"
+	"dsh-dota-coach/extract/internal/manta"
 	"github.com/dotabuff/manta/dota"
 )
 
@@ -420,10 +420,10 @@ func registerTactical(p *manta.Parser, states, events, wardOutput, waveOutput io
 	pending := []pendingCombat{}
 	lookupCombatName := func(i uint32) string { n, _ := p.LookupStringByIndex("CombatLogNames", int32(i)); return n }
 	flushCombat := func() error {
-		if rules == nil || len(pending) == 0 {
+		if len(pending) == 0 {
 			return nil
 		}
-		start, ok := numeric(rules.Get("m_pGameRules.m_flGameStartTime")).(float64)
+		start, ok := current.startTime()
 		if !ok || start <= 0 {
 			return nil
 		}
@@ -599,6 +599,10 @@ func registerTactical(p *manta.Parser, states, events, wardOutput, waveOutput io
 				}
 			}
 			xp, relGold, unrelGold, bbCD, facet := heroV5Fields(e.Get, resGet, dataGet, player, teamNum, curTime, true)
+			var pausedVal interface{}
+			if rules != nil {
+				pausedVal = rules.Get("m_pGameRules.m_bGamePaused")
+			}
 			state := Row{
 				"t":               gt,
 				"tick":            p.Tick,
@@ -627,7 +631,7 @@ func registerTactical(p *manta.Parser, states, events, wardOutput, waveOutput io
 				"visible_dire":    vd,
 				"abilities":       handles(p, e, "m_vecAbilities", 32),
 				"items":           handles(p, e, "m_hItems", 18),
-				"paused":          rules.Get("m_pGameRules.m_bGamePaused"),
+				"paused":          pausedVal,
 			}
 			if err := encode(states, state); err != nil {
 				return err
@@ -712,10 +716,18 @@ func keepCombatEntry(m *dota.CMsgDOTACombatLogEntry, lookup func(uint32) string)
 	switch m.GetType() {
 	case dota.DOTA_COMBATLOG_TYPES_DOTA_COMBATLOG_DEATH:
 		if lookup != nil && m.TargetName != nil {
-			switch lookup(m.GetTargetName()) {
+			target := lookup(m.GetTargetName())
+			switch target {
 			case "npc_dota_roshan", "npc_dota_miniboss", "npc_dota_courier":
 				return true
 			}
+			if isMidwayTrackedNonHeroUnit(target) {
+				return true
+			}
+		}
+	case dota.DOTA_COMBATLOG_TYPES_DOTA_COMBATLOG_GAME_STATE:
+		if m.GetValue() == 5 {
+			return true
 		}
 	case dota.DOTA_COMBATLOG_TYPES_DOTA_COMBATLOG_BUYBACK:
 		return true
@@ -736,6 +748,6 @@ func keepCombatEntry(m *dota.CMsgDOTACombatLogEntry, lookup func(uint32) string)
 }
 
 func combatRow(m *dota.CMsgDOTACombatLogEntry, tick uint32, start float64, lookup func(uint32) string) Row {
-	r := Row{"t": float64(m.GetTimestamp()) - start, "tick": tick, "type": m.GetType().String(), "attacker": lookup(m.GetAttackerName()), "target": lookup(m.GetTargetName()), "inflictor": lookup(m.GetInflictorName()), "value": m.GetValue(), "value_name": lookup(m.GetValue()), "last_hits": m.LastHits, "networth": m.Networth, "gpm": m.Gpm, "xpm": m.Xpm, "gold_reason": m.GoldReason, "xp_reason": m.XpReason, "building_type": m.BuildingType, "is_target_building": m.IsTargetBuilding, "health": m.GetHealth(), "attacker_illusion": m.GetIsAttackerIllusion(), "target_illusion": m.GetIsTargetIllusion(), "target_hero": m.GetIsTargetHero(), "attacker_hero": m.GetIsAttackerHero(), "visibility_scope": "combat_event", "attacker_team": m.GetAttackerTeam(), "target_team": m.GetTargetTeam(), "visible_radiant": m.IsVisibleRadiant, "visible_dire": m.IsVisibleDire, "stun_duration": m.StunDuration, "silence": m.SilenceModifier, "root": m.RootModifier, "location_x": m.LocationX, "location_y": m.LocationY}
+	r := Row{"t": float64(m.GetTimestamp()) - start, "tick": tick, "type": m.GetType().String(), "attacker": lookup(m.GetAttackerName()), "target": lookup(m.GetTargetName()), "inflictor": lookup(m.GetInflictorName()), "value": m.GetValue(), "value_name": lookup(m.GetValue()), "damage_type": m.DamageType, "last_hits": m.LastHits, "networth": m.Networth, "gpm": m.Gpm, "xpm": m.Xpm, "gold_reason": m.GoldReason, "xp_reason": m.XpReason, "building_type": m.BuildingType, "is_target_building": m.IsTargetBuilding, "health": m.GetHealth(), "attacker_illusion": m.GetIsAttackerIllusion(), "target_illusion": m.GetIsTargetIllusion(), "target_hero": m.GetIsTargetHero(), "attacker_hero": m.GetIsAttackerHero(), "visibility_scope": "combat_event", "attacker_team": m.GetAttackerTeam(), "target_team": m.GetTargetTeam(), "visible_radiant": m.IsVisibleRadiant, "visible_dire": m.IsVisibleDire, "stun_duration": m.StunDuration, "silence": m.SilenceModifier, "root": m.RootModifier, "location_x": m.LocationX, "location_y": m.LocationY}
 	return r
 }

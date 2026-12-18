@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/dotabuff/manta"
+	"dsh-dota-coach/extract/internal/manta"
 	"github.com/dotabuff/manta/dota"
 	"github.com/klauspost/compress/zstd"
 	"io"
@@ -182,18 +182,26 @@ func run(args []string) (err error) {
 	defer metadata.Close()
 	metadataRows := []Row{}
 	var matchID uint64
+	setMatchID := func(id uint64) error {
+		if id == 0 {
+			return nil
+		}
+		if matchID != 0 && matchID != id {
+			return errors.New("conflicting match metadata IDs")
+		}
+		matchID = id
+		return nil
+	}
 	p.Callbacks.OnCDOTAMatchMetadataFile(func(m *dota.CDOTAMatchMetadataFile) error {
 		row := matchMetadataRow(m)
-		if id := m.GetMatchId(); id != 0 {
-			if matchID != 0 && matchID != id {
-				return errors.New("conflicting match metadata IDs")
-			}
-			matchID = id
+		if err := setMatchID(m.GetMatchId()); err != nil {
+			return err
 		}
 		metadataRows = append(metadataRows, row)
 		return nil
 	})
 	clock := &matchClock{interval: 1.0 / 30, basis: newClockBasis()}
+	midway := registerMidway(p, clock, setMatchID)
 	tactical := registerTactical(p, states, events, wardOutput, waveOutput, encode, clock)
 	heroKeys := map[int]string{}
 	entities := map[string]*manta.Entity{}
@@ -341,7 +349,22 @@ func run(args []string) (err error) {
 			return err
 		}
 	}
+	var midwaySummary Row
+	if midway.isDarkCarnival() {
+		mf, merr := os.Create(filepath.Join(trace, "midway.jsonl"))
+		if merr != nil {
+			return merr
+		}
+		defer mf.Close()
+		midwaySummary, merr = midway.writeJSONL(mf, encode)
+		if merr != nil {
+			return merr
+		}
+	}
 	summary := Row{"ok": true, "trace_version": tacticalVersion, "visibility_verified": false, "trace_only": traceOnly, "tactical": *tactical, "samples": samples, "wards": nwards, "objectives": nobj, "ticks": p.Tick, "sample_every_ticks": every, "clock": clock.basis, "bytes": st.Size(), "output_bytes": total, "ms": time.Since(started).Milliseconds()}
+	if midwaySummary != nil {
+		summary["midway"] = midwaySummary
+	}
 	if matchID != 0 {
 		summary["match_id"] = matchID
 	}

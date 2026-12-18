@@ -3,7 +3,7 @@ package main
 import (
 	"math"
 
-	"github.com/dotabuff/manta"
+	"dsh-dota-coach/extract/internal/manta"
 )
 
 const (
