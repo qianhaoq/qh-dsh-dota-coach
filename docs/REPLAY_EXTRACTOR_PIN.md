@@ -84,3 +84,15 @@ Extractor v5 (`tacticalVersion = 5`, backward-compatible with v4 fields) adds:
   preserving `metadata.jsonl` hero identity mapping and all v5 trace files.
 - **Vision honesty**: `summary.visibility_verified` remains `false` (and
   `tactical.visibility_verified` remains `false`).
+
+## Dark Carnival / Midway of Madness extraction (additive `trace/midway.jsonl`)
+
+Measured Linux amd64 static binary SHA-256 (`Go 1.27.3`, reproducible via `scripts/build-replay-extractor.sh`):
+
+```text
+9d10ec7ee75b105539a435f7132ea6c8eff254b101029b9215746308ef8f0dbe  dota-extract
+```
+
+- **PvP isolation**: Standard 10-player PvP replays do NOT create `trace/midway.jsonl` and omit `"midway"` from stdout summary (verified side-by-side against prod v5 on Patch 7.42 replay `9142257769`).
+- **Variable-length Source 2 vector length tracking (`internal/manta`)**: Tracks decoded `fieldModelVariableTable` / `fieldModelVariableArray` lengths on `fieldState` (`Entity.GetVectorLength`) and clears obsolete entries on shrink with baseline copy-on-write safety.
+- **Dark Carnival extraction (`midway.go`)**: Reads `CDemoFileInfo` (`match_id`, `game_mode`, `game_winner`, `playback_time`), `m_nCustomGameDifficulty`, Cogliacci ability `m_iLevel`, `DOTA_COMBATLOG_GAME_STATE == 5` clock zero, non-hero boss/box/clown deaths, `damage_type` on combat log rows, `CDOTA_DarkCarnival_AffixManager.m_vecItemState` + nested `m_vecSocketState` with strict length/handle/owner fail-closed validation and ZigZag `m_nEldritchAffixID` decoding, boss first-contact snapshots, boss windows, attributable relics, and `end_kit`.
