@@ -40,6 +40,9 @@ jobs:
       checks: read
       statuses: read
     uses: qianhaoq/devflow-gates/.github/workflows/dsh-update.yml@b88d1199946371e989efc9e5234e710c9ec21fbf # devflow-gates#37
+    # Forward only the name. Its value exists only in the main-only dsh-publisher environment.
+    secrets:
+      DSH_APP_PRIVATE_KEY: ${{ secrets.DSH_APP_PRIVATE_KEY }}
     with:
       auto_merge: true
       verify_publisher: ${{ inputs.verify_publisher || false }}
