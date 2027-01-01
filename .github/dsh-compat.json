@@ -1,0 +1,13 @@
+{
+  "manifest": "packages/coach/package.json",
+  "baseline": "0.4.0-rc.2",
+  "baselineIntegrity": "sha512-n5YMXGD3N7V6EtogLmrHo7zGZvLMU6NbLnDn5yFBEaZAyGocSGbWIiLa/Yr0mksP9BAbniGJtEMszHIwIQPNyg==",
+  "checks": [
+    "tools",
+    "memory",
+    "reload",
+    "extractor",
+    "browser",
+    "remove"
+  ]
+}

@@ -233,8 +233,8 @@ export class CoachService {
             () => false,
           ),
         },
-        video_tools: this.providers(),
-        search_tools: ['bili_search', 'yt_search'].filter(name => !!this.ctx.tools.get(name)),
+        video_tools: this.providers(exec?.agent),
+        search_tools: ['bili_search', 'yt_search'].filter((name) => !!this.ctx.tools.get(name, exec?.agent)),
         tasks: json(this.tasks.list()) as Json,
         source_import_available: true,
         memory: {
@@ -692,21 +692,21 @@ export class CoachService {
   }
   private async searchSources(a: RecordValue, signal: AbortSignal, exec?: ToolRunContext): Promise<RecordValue> {
     const provider = required(a.provider_tool, 'provider_tool')
-    if (!['bili_search', 'yt_search'].includes(provider) || !this.ctx.tools.get(provider))
+    if (!['bili_search', 'yt_search'].includes(provider) || !this.ctx.tools.get(provider, exec?.agent))
       throw new CoachError('source_provider_unavailable', 'Install the matching bili_search or yt_search provider; search results are discovery only')
     if (!exec) throw new CoachError('source_requires_session', 'Search from a DSH conversation')
     const outcome = await dispatchSourceTool(this.ctx, {
       callId: `${exec.callId}:search:${randomUUID()}` as typeof exec.callId,
-      rootCallId: exec.rootCallId, parent: exec.token, name: provider,
-      arguments: a.provider_args || { query: required(a.query, 'query') }, signal, agent: exec.agent,
+      name: provider,
+      arguments: a.provider_args || { query: required(a.query, 'query') }, signal,
     }, exec)
     if (outcome.isError) throw new CoachError('source_search_failed', 'Search provider failed')
     for (const context of outcome.additionalContexts || []) exec.deferContext(context)
     return json({ ok: true, evidence_level: 'discovery_only', provider_tool: provider, content: outcome.content })
   }
-  private providers(): string[] {
+  private providers(agent?: ToolRunContext['agent']): string[] {
     return ['bili_subtitle', 'yt_subtitle', 'forum_fetch', 'reddit_json', 'official_patch_json', 'steam_support_guide'].filter(
-      (t) => !!this.ctx.tools.get(t),
+      (t) => !!this.ctx.tools.get(t, agent),
     )
   }
   private async fetchSource(
@@ -715,11 +715,12 @@ export class CoachService {
     exec?: ToolRunContext,
   ): Promise<RecordValue> {
     const provider = required(a.provider_tool, 'provider_tool')
-    if (!this.providers().includes(provider))
+    const available = this.providers(exec?.agent)
+    if (!available.includes(provider))
       throw new CoachError(
         'source_provider_unavailable',
         'Import subtitles or article text with action=import',
-        { available: this.providers() },
+        { available },
       )
     if (!exec)
       throw new CoachError(
@@ -730,12 +731,9 @@ export class CoachService {
       this.ctx,
       {
         callId: `${exec.callId}:source:${randomUUID()}` as typeof exec.callId,
-        rootCallId: exec.rootCallId,
-        parent: exec.token,
         name: provider,
         arguments: a.provider_args || {},
         signal,
-        agent: exec.agent,
       },
       exec,
     )

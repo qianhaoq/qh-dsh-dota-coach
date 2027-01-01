@@ -6,10 +6,10 @@ The immersive Coach / Journal workspace keeps the map, questions, explanations a
 
 ## Install
 
-Requires Node ≥24.9 and the tested DSH baseline 0.2.1-rc.3. Download the platform `.tgz` and verify `SHA256SUMS` from [Releases](https://github.com/qianhaoq/qh-dsh-dota-coach/releases), then run:
+This checkout requires Node `^24.22.3 || >=26.13.1` and DSH `0.4.0-rc.2`. Check `dsh --version` before installing. For DSH `0.2.1-rc.3`, use [release v0.1.1](https://github.com/qianhaoq/qh-dsh-dota-coach/releases/tag/v0.1.1) or build the [previous revision](https://github.com/qianhaoq/qh-dsh-dota-coach/archive/0f832129de1b5fb2e88eea80ddbabac28d0e414a.zip). Verify the platform and SHA256SUMS of downloaded releases. After a local Linux x64 build, run the following command.
 
 ```sh
-dsh plugin --profile web add ./qh-dsh-dota-coach-0.6.3-linux-x64.tgz
+dsh plugin --profile web add ./dist/qh-dsh-dota-coach-0.6.5-linux-x64.tgz
 ```
 
 Targets: Linux x64, Windows x64, macOS arm64 and macOS x64 (`darwin` in filenames). Packages include built code, runtime dependencies and the native replay extractor. End users do not need Go, a database server or system decompression tools.

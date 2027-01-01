@@ -1,20 +1,21 @@
 /** Exercise the installed release inside the real, fresh DSH web profile. */
-import { createRequire } from 'node:module'
+import { cli } from './dsh-cli.ts'
 import { spawn } from 'node:child_process'
 import { readFile, mkdir } from 'node:fs/promises'
-import { join, dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 const homeFile = process.env.DOTA_KEEP_SMOKE_HOME
 if (!homeFile)
   throw new Error('Set DOTA_KEEP_SMOKE_HOME to the path file produced by installed-smoke.ts')
 const home = (await readFile(homeFile, 'utf8')).trim()
-const require = createRequire(import.meta.url)
-const manifestFile = require.resolve('@deepseek-ai/dsh/package.json')
-const cli = join(dirname(manifestFile), JSON.parse(await readFile(manifestFile, 'utf8')).bin.dsh)
-const child = spawn(process.execPath, [cli, 'web', '--no-open', '--port', '4189'], {
-  env: { ...process.env, DSH_HOME: home },
-  stdio: ['ignore', 'pipe', 'pipe'],
-})
+const child = spawn(
+  process.execPath,
+  [cli, '--profile', 'web', '--no-open', '--host', '127.0.0.1', '--port', '0'],
+  {
+    env: { ...process.env, DSH_HOME: home },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  },
+)
 const closed = new Promise<void>((resolve) => child.once('close', () => resolve()))
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
 try {
@@ -26,7 +27,7 @@ try {
     )
     const output = (buffer: Buffer) => {
       log = (log + buffer.toString()).slice(-64000)
-      const url = log.match(/http:\/\/127\.0\.0\.1:4189\/\?token=[^\s]+/)?.[0]
+      const url = log.match(/http:\/\/127\.0\.0\.1:\d+\/\?token=[^\s]+/)?.[0]
       if (url) {
         clearTimeout(timer)
         resolve(url)
@@ -44,7 +45,7 @@ try {
     })
   })
   browser = await chromium.launch({ channel: 'chromium' })
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 1000 } })
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(url)

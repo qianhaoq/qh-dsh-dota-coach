@@ -1,3 +1,4 @@
+import { executeTool, installTestTools } from './dsh-host.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -166,12 +167,9 @@ test('dota_kb registered tool API routes candidate writes, unified reads and fil
   const { CoachService } = await import('../packages/coach/src/service.ts')
   const { Config } = await import('../packages/coach/src/config.ts')
   const { makeTools } = await import('../packages/coach/src/tools.ts')
-  const Tools = (await import('@deepseek-ai/dsh-tools')).default
-  const SystemPrompt = (await import('@deepseek-ai/dsh-system-prompt')).default
   const home = mkdtempSync(join(tmpdir(), 'ontology-tool-'))
   const ctx = new Context()
-  new SystemPrompt(ctx, {})
-  new Tools(ctx, {})
+  installTestTools(ctx)
   const service = new CoachService(ctx, Config({ memoryEnabled: false }), home, '.')
   t.after(async () => {
     await service.dispose()
@@ -181,7 +179,7 @@ test('dota_kb registered tool API routes candidate writes, unified reads and fil
     ctx.tools.register(tool)
   let call = 0
   const invoke = async (name: string, args: RecordValue) => {
-    const result = await ctx.tools.execute({
+    const result = await executeTool(ctx, {
       callId: `ontology-${call++}` as never,
       name,
       arguments: args,
@@ -268,10 +266,8 @@ test('bounded learning admits one actual ontology candidate and denies second wr
   const { Config } = await import('../packages/coach/src/config.ts')
   const { makeTools } = await import('../packages/coach/src/tools.ts')
   const { apply } = await import('../packages/coach/src/public-source.ts')
-  const Tools = (await import('@deepseek-ai/dsh-tools')).default
-  const SystemPrompt = (await import('@deepseek-ai/dsh-system-prompt')).default
   const home = mkdtempSync(join(tmpdir(), 'ontology-learning-'))
-  const ctx = new Context(); new SystemPrompt(ctx, {}); new Tools(ctx, {})
+  const ctx = new Context(); installTestTools(ctx)
   const service = new CoachService(ctx, Config({ memoryEnabled: false }), home, '.')
   t.after(async () => { await service.dispose(); rmSync(home, { recursive: true, force: true }) })
   const source = record(service.store.source({ action: 'import', source_id: 'test:unknown', title: 'Historical advice', body: 'Check lane pressure before conditional pulling; this is historical author advice.', locator: 'paragraph 1', patch: 'unknown' }))
@@ -279,7 +275,7 @@ test('bounded learning admits one actual ontology candidate and denies second wr
   const fiber = ctx.plugin({ apply }, { learningOnly: true })
   await fiber.inertia
   let count = 0
-  const invoke = (name: string, args: RecordValue) => ctx.tools.execute({ callId: `learning-${count++}` as never, name, arguments: args, signal: new AbortController().signal })
+  const invoke = (name: string, args: RecordValue) => executeTool(ctx, { callId: `learning-${count++}` as never, name, arguments: args, signal: new AbortController().signal })
   const create: RecordValue = { action: 'create', kind: 'fact', title: 'Historical pulling', body: 'Check lane pressure; pending human curator review.', patch: 'unknown', source_record_id: source.id! }
   const first = await invoke('dota_kb', create)
   const claim = record(first.value as RecordValue)
