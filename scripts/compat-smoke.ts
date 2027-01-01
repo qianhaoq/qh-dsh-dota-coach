@@ -7,7 +7,10 @@ import { cli, host } from './dsh-cli.ts'
 
 const { DSH_BIN, DSH_VERSION, DSH_PACKAGE, DSH_COMPAT_RECEIPT } = process.env
 assert.ok(DSH_BIN && DSH_VERSION && DSH_PACKAGE && DSH_COMPAT_RECEIPT, 'Missing DSH probe inputs')
-const work = await mkdtemp(join(tmpdir(), 'coach-compat-'))
+// Chrome creates a Unix-domain socket below TMPDIR. The nested GitHub runner
+// path exceeds Linux's 108-byte limit even before Chrome finishes naming it.
+const tempRoot = process.platform === 'linux' ? '/tmp' : tmpdir()
+const work = await mkdtemp(join(tempRoot, 'coach-compat-'))
 const file = join(work, 'profile.path')
 const env = { ...process.env, DOTA_KEEP_SMOKE_HOME: file, TMPDIR: work }
 try {
