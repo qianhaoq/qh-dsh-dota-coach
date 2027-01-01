@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   dsh:
-    uses: qianhaoq/devflow-gates/.github/workflows/dsh-compat.yml@331fb5b4bdd0d1341c4e429fc797ce633460e809 # devflow-gates#34
+    uses: qianhaoq/devflow-gates/.github/workflows/dsh-compat.yml@b88d1199946371e989efc9e5234e710c9ec21fbf # devflow-gates#37
     with:
       target: ${{ inputs.target || 'latest' }}
       go_version: '1.27.3'

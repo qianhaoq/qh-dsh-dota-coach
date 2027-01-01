@@ -1,6 +1,7 @@
 # Check npm latest on main. Dry runs never write to GitHub.
-# Pause with DSH_UPDATES_PAUSED=true. Drafts are never approved or merged here.
-# https://github.com/qianhaoq/devflow-gates/blob/331fb5b4bdd0d1341c4e429fc797ce633460e809/docs/DSH_UPDATE.md
+# Only verified, CI-green upgrades are approved and merged. Drafts stay manual.
+# Pause a PR with no-auto-merge, or future runs with DSH_UPDATES_PAUSED=true.
+# https://github.com/qianhaoq/devflow-gates/blob/b88d1199946371e989efc9e5234e710c9ec21fbf/docs/DSH_UPDATE.md
 name: DSH update
 
 on:
@@ -12,6 +13,10 @@ on:
         description: npm latest, baseline, alpha or an exact version. Only latest can open a PR.
         type: string
         default: latest
+      verify_publisher:
+        description: Verify publisher identity on a dry run
+        type: boolean
+        default: false
       dry_run:
         description: Run checks without writing branches, PRs or issues
         type: boolean
@@ -33,7 +38,10 @@ jobs:
       issues: write
       actions: read
       checks: read
-    uses: qianhaoq/devflow-gates/.github/workflows/dsh-update.yml@331fb5b4bdd0d1341c4e429fc797ce633460e809 # devflow-gates#34
+      statuses: read
+    uses: qianhaoq/devflow-gates/.github/workflows/dsh-update.yml@b88d1199946371e989efc9e5234e710c9ec21fbf # devflow-gates#37
     with:
+      auto_merge: true
+      verify_publisher: ${{ inputs.verify_publisher || false }}
       target: ${{ inputs.target || 'latest' }}
       dry_run: ${{ github.event_name != 'schedule' && inputs.dry_run }}

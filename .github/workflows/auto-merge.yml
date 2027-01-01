@@ -71,8 +71,10 @@ jobs:
       (github.event_name != 'pull_request_review' ||
         github.event.review.state == 'approved' ||
         github.event.review.user.login == 'copilot-pull-request-reviewer[bot]')
-    uses: qianhaoq/devflow-gates/.github/workflows/auto-merge.yml@5f984ac2f3f879fe2f69d803c672e22f4d9ac1fc # devflow-gates main @ 5f984ac
+    uses: qianhaoq/devflow-gates/.github/workflows/auto-merge.yml@b88d1199946371e989efc9e5234e710c9ec21fbf # devflow-gates#37
     with:
+      # The DSH watcher validates the original tested commit and owns its vote.
+      dedicated_dsh_merge: true
       # Exact check-run names from ci.yml (matrix target / browser job).
       # Do not prefix them; this CI is not a reusable "ci / …" caller.
       required_checks: |
