@@ -5,13 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Context } from '@deepseek-ai/cordis'
-import Tools, {
-  assertObjectJsonSchema,
-  defineTool,
-  type ToolExecutionInput,
-  type ToolRunContext,
-} from '@deepseek-ai/dsh-tools'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { assertObjectJsonSchema, type ToolExecutionInput } from '@deepseek-ai/dsh-tools'
+import { executeTool, installTestTools } from './dsh-host.ts'
 import Typert from '@deepseek-ai/dsh-typert-registry'
 import { SkillRegistry } from '@deepseek-ai/dsh-skill'
 import { toolNames } from '../packages/coach/src/types.ts'
@@ -25,8 +20,7 @@ async function mounted(
 ) {
   const home = await mkdtemp(join(tmpdir(), 'dota-host-')),
     ctx = new Context()
-  new SystemPrompt(ctx, {})
-  new Tools(ctx, { mode })
+  const ptc = installTestTools(ctx, mode)
   new Typert(ctx)
   new SkillRegistry(ctx)
   const fiber = ctx.plugin(Plugin, {
@@ -37,20 +31,24 @@ async function mounted(
     opendotaApiKey: 'TEST_SECRET_MUST_NOT_APPEAR',
   })
   await fiber.inertia
-  assert.ok(ctx.tools.get('dota_status'))
+  if (ptc) {
+    assert.ok(ctx.tools.get('run_code'))
+    assert.ok(ptc.bindings().some((tool) => tool.name === 'dota_status'))
+  } else {
+    assert.ok(ctx.tools.get('dota_status'))
+  }
   t.after(async () => {
     await fiber.dispose()
     await rm(home, { recursive: true, force: true })
   })
   return { ctx, fiber, home }
 }
-async function invoke(ctx: Context, name: string, args: unknown, parent?: ToolRunContext['token']) {
-  return ctx.tools.execute({
+async function invoke(ctx: Context, name: string, args: unknown) {
+  return executeTool(ctx, {
     callId: toolCallId('test-' + name),
     name,
     arguments: args,
     signal: new AbortController().signal,
-    ...(parent ? { parent } : {}),
   })
 }
 test('all 14 official tools register, title remains a parameter, defaults are plain config fields and reload cleans up', async (t) => {
@@ -96,10 +94,10 @@ test('all 14 official tools register, title remains a parameter, defaults are pl
 test('model-facing schemas keep title in properties across reload and accept a titled knowledge note', async (t) => {
   const { ctx, fiber } = await mounted(t)
   const titledTools = ['dota_source', 'dota_coach_note', 'dota_review']
-  const checkSchemas = () => {
-    const schemas = ctx.tools
-      .schemas()
-      .filter((tool) => toolNames.includes(tool.name as (typeof toolNames)[number]))
+  const checkSchemas = async () => {
+    const schemas = (await ctx.systemPrompt.assemble()).tools.filter((tool) =>
+      toolNames.includes(tool.name as (typeof toolNames)[number]),
+    )
     assert.equal(schemas.length, toolNames.length)
     assert.equal(new Set(schemas.map((tool) => tool.name)).size, toolNames.length)
     for (const tool of schemas) {
@@ -109,7 +107,7 @@ test('model-facing schemas keep title in properties across reload and accept a t
         assert.deepEqual(tool.parameters.properties?.title, { type: 'string' })
     }
   }
-  checkSchemas()
+  await checkSchemas()
   const source = await invoke(ctx, 'dota_source', {
     action: 'import',
     source_id: 'user:schema-regression',
@@ -146,7 +144,7 @@ test('model-facing schemas keep title in properties across reload and accept a t
   assert.equal((kbNote.value as { record: { body: string } }).record.body, args.body)
   assert.equal((await invoke(ctx, 'dota_coach_note', { ...args, title: 123 })).isError, true)
   await fiber.restart()
-  checkSchemas()
+  await checkSchemas()
 })
 test('native and PTC transport preserve the same domain value with a fixture runtime', async (t) => {
   const native = await mounted(t),
@@ -156,6 +154,8 @@ test('native and PTC transport preserve the same domain value with a fixture run
     language: 'typescript',
     isolation: 'fixture',
     programFormat: 'function-body',
+    retainsState: false,
+    timeout: { defaultMs: 1000, maxMs: 1000 },
     resolve: (request: Record<string, unknown>) => ({
       ...request,
       cwd: process.cwd(),
@@ -165,17 +165,23 @@ test('native and PTC transport preserve the same domain value with a fixture run
       program: string
       bindings: Array<{ functions: Record<string, (a: unknown) => Promise<unknown>> }>
     }) => {
-      assert.equal(spec.program, 'return await tools.dota_status({})')
-      return { logs: [], value: await spec.bindings[0]!.functions.dota_status!({}) }
+      assert.equal(spec.program, 'console.log(JSON.stringify(await tools.dota_status({})))')
+      const result = await spec.bindings[0]!.functions.dota_status!({})
+      return { output: [{ type: 'text', text: JSON.stringify(result) }] }
     },
     release: async () => {},
   })
   const nested = await invoke(ptc.ctx, 'run_code', {
-    code: 'return await tools.dota_status({})',
+    code: 'console.log(JSON.stringify(await tools.dota_status({})))',
     description: 'Read coach status',
   })
-  assert.equal(nested.isError, false)
-  const value = (nested.value as { result: Record<string, unknown> }).result
+  assert.equal(nested.isError, false, JSON.stringify(nested))
+  // DSH 0.4 exposes program output through logs, not the runtime completion value.
+  const { logs } = nested.value as { logs: string[] }
+  assert.equal(logs.length, 1)
+  const { value, text } = JSON.parse(logs[0]!)
+  assert.deepEqual(JSON.parse(text), value)
+  assert.equal(value.home, ptc.home)
   assert.deepEqual({ ...value, home: native.home }, direct.value)
   const rendered = native.ctx.tools.get('dota_status')!.output!.render({}, value)
   assert.equal(rendered[0]!.type, 'text')

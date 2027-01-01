@@ -1,6 +1,6 @@
 # Bounded local learning
 
-Build with `pnpm build`, then run one task through the installed, exactly pinned dsh launcher:
+Build with `pnpm build`, then run one task through the installed DSH `0.4.0-rc.2` launcher.
 
 ```sh
 node scripts/learn-once.mjs https://www.reddit.com/r/DotA2/comments/POST_ID/ /absolute/new-run-directory

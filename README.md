@@ -25,12 +25,12 @@ A2UI 让 AI 根据分析与追问编排回放片段、选择对比、资源快�
 
 ## 安装
 
-需要 Node **≥24.9** 和 DSH **0.2.1-rc.3**。兼容声明只覆盖验证基线。
+当前源码需要 Node `^24.22.3 || >=26.13.1` 和 DSH **0.4.0-rc.2**。用 `dsh --version` 核对宿主。使用旧宿主 `0.2.1-rc.3` 时，可下载匹配的 [v0.1.1 平台包](https://github.com/qianhaoq/qh-dsh-dota-coach/releases/tag/v0.1.1)，或从[升级前源码](https://github.com/qianhaoq/qh-dsh-dota-coach/archive/0f832129de1b5fb2e88eea80ddbabac28d0e414a.zip)自行构建。
 
-从 [Releases](https://github.com/qianhaoq/qh-dsh-dota-coach/releases) 下载对应平台的插件包及 `SHA256SUMS`，核对校验和后安装：
+可用下方开发命令构建本地包。使用 [Releases](https://github.com/qianhaoq/qh-dsh-dota-coach/releases) 时，按发布说明核对宿主版本、平台和 `SHA256SUMS`。以下为 Linux 本地构建示例。
 
 ```sh
-dsh plugin --profile web add ./qh-dsh-dota-coach-0.6.3-linux-x64.tgz
+dsh plugin --profile web add ./dist/qh-dsh-dota-coach-0.6.5-linux-x64.tgz
 ```
 
 支持目标：Linux x64、Windows x64、macOS arm64 和 macOS x64。平台包自带构建产物、运行依赖和 Go 提取器；普通使用不需要 Go、数据库服务、系统 bz2/zstd 工具或源码编译。macOS 的平台标识为 `darwin`。
@@ -111,7 +111,7 @@ cd ../../..
 pnpm pack:release
 ```
 
-开发需要 Node ≥24.9、锁定的 pnpm 以及 Go。构建基于已发布的 SDK，无需 DSH 源码目录。Typert 生成器的工作区识别需要暂存一份**未修改的公开 SDK 声明文件**；这一步由 `scripts/generate.ts` 自动完成，暂存文件不进入 Git 或发布包。
+开发需要 Node `^24.22.3 || >=26.13.1`、锁定的 pnpm 以及 Go。构建基于已发布的 SDK，无需 DSH 源码目录。Typert 生成器的工作区识别需要暂存一份**未修改的公开 SDK 声明文件**；这一步由 `scripts/generate.ts` 自动完成，暂存文件不进入 Git 或发布包。
 
 可选联网验证：`pnpm exec tsx scripts/semantic-smoke.ts` 会下载本地模型并验证中文语义检索。完整录像与 OpenDota 发布前 smoke 使用 `DOTA_SMOKE_MATCH_ID=<公开且已解析的对局> pnpm test:smoke`；可额外设置 `DOTA_SMOKE_DEMO` 指向本地录像。日常 CI 仅使用自建脱敏 fixtures。手动工作流传入 `live_match_id` 可在四个平台验证真实下载和解析，录像不会作为构建产物上传。
 
@@ -121,6 +121,6 @@ pnpm pack:release
 
 MIT © Hao Qian。比赛数据和依赖仍适用各自来源条款。项目专注赛后教学。
 
-Public tactical text learning runs in background dsh exactly `0.2.1-rc.3`, using the ordinary configured model and the bounded [learn-once workflow](docs/learning-once.md). The independently admitted Steam support guide retains full text and hashes with unknown patch identity. The model writes a candidate before a separate human curator reviews it. Explicit selected export follows review and applicability checks; the public thin site receives only the readonly snapshot and contextual source links. This is a local workflow, not deployment or proof of tactical effectiveness.
+Public tactical text learning runs in background dsh exactly `0.4.0-rc.2`, using the ordinary configured model and the bounded [learn-once workflow](docs/learning-once.md). The independently admitted Steam support guide retains full text and hashes with unknown patch identity. The model writes a candidate before a separate human curator reviews it. Explicit selected export follows review and applicability checks; the public thin site receives only the readonly snapshot and contextual source links. This is a local workflow, not deployment or proof of tactical effectiveness.
 
 Current local evidence and the explicit human-review blocker are documented in [tactical acceptance](docs/tactical-acceptance.md). One real model-generated tactical candidate is preserved; promotion/export and actual site citation acceptance remain incomplete.

@@ -1,5 +1,11 @@
 # Verification
 
+## Current DSH acceptance
+
+CI uses Node 24.24.0, pnpm 11.28.5, Go 1.27.3 and the exact DSH 0.4.0-rc.2 SDK. Keep the four platform builds and browser job. The additional read-only DSH compatibility workflow checks a Linux archive against npm latest or a manually selected host. An exact pin prevents a different runtime from being reported as supported.
+
+The workflow supplies `DSH_BIN`, `DSH_VERSION`, `DSH_PACKAGE` and `DSH_COMPAT_RECEIPT` to `pnpm test:dsh-compat`. It installs the actual archive into a temporary profile, exercises tools, MemOS, reload and the embedded parser, reads the imported record through the real sidebar and removes the plugin. Inspect the workflow summary and JSON artifact for the SHA and checksum of the tested archive. Review changes to version-specific build approvals before moving the SDK pin.
+
 ## 0.2.1 acceptance
 
 - Guided sessions: duplicate starts, pre-question information boundaries, validated citations, persisted answers, reload, one atomic goal, no-opportunity checkins, and native-event fallback for an unparsed upstream match.

@@ -1,0 +1,39 @@
+# Check npm latest on main. Dry runs never write to GitHub.
+# Pause with DSH_UPDATES_PAUSED=true. Drafts are never approved or merged here.
+# https://github.com/qianhaoq/devflow-gates/blob/331fb5b4bdd0d1341c4e429fc797ce633460e809/docs/DSH_UPDATE.md
+name: DSH update
+
+on:
+  schedule:
+    - cron: '9 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: npm latest, baseline, alpha or an exact version. Only latest can open a PR.
+        type: string
+        default: latest
+      dry_run:
+        description: Run checks without writing branches, PRs or issues
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dsh-update-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main' && vars.DSH_UPDATES_PAUSED != 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      checks: read
+    uses: qianhaoq/devflow-gates/.github/workflows/dsh-update.yml@331fb5b4bdd0d1341c4e429fc797ce633460e809 # devflow-gates#34
+    with:
+      target: ${{ inputs.target || 'latest' }}
+      dry_run: ${{ github.event_name != 'schedule' && inputs.dry_run }}

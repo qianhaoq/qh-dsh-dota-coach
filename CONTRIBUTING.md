@@ -1,6 +1,6 @@
 # Contributing
 
-Use Node ≥24.9, the pnpm version in `packageManager`, and Go 1.27.3. Run `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm test:ui`, and `go test ./...` in `packages/coach/go` for affected behavior.
+Use Node `^24.22.3 || >=26.13.1`, the pnpm version in `packageManager`, and Go 1.27.3. Run `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm test:ui`, and `go test ./...` in `packages/coach/go` for affected behavior.
 
 Keep Host and Client entrypoints separate. Browser code must use the generated Remote; it cannot read local files, SQLite or OpenDota. Own registrations, timers, workers and child processes through the Cordis plugin scope.
 

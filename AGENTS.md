@@ -2,9 +2,9 @@
 
 本仓是 **DeepSeek Harness（dsh）领域插件**（教练 / `dota_kb` / Match tools），不是 dota2.ai 薄站。
 
-## dsh 版本钉（2026-11-04）
+## dsh 版本钉（2027-01-01）
 
-- **产品侧精确 pin** `@deepseek-ai/dsh*`（及同组 `@deepseek-ai/dsh-*`）= **`0.2.1-rc.3`**（以本仓已绿为准；**勿用 `^`**）。
+- **产品侧精确 pin** `@deepseek-ai/dsh*`（及同组 `@deepseek-ai/dsh-*`）= **`0.4.0-rc.2`**（以本仓已绿为准；**勿用 `^`**）。
 - **升级**须与其它产品侧插件仓（bili / learn-tools 等）**同一轮 PR 齐升**；接受 RC 破兼容，升完跑本仓矩阵 CI + 本机 `dsh --profile` 冒烟。
 - **薄站 `qianhaoq/dota2.ai` 不 pin dsh**（不宿主 harness）。
 

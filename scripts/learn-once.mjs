@@ -28,7 +28,7 @@ if (
 const require = createRequire(import.meta.url)
 const manifest = require.resolve('@deepseek-ai/dsh/package.json')
 const pkg = JSON.parse(await readFile(manifest, 'utf8'))
-if (pkg.version !== '0.2.1-rc.3') throw new Error('Requires exactly dsh 0.2.1-rc.3')
+if (pkg.version !== '0.4.0-rc.2') throw new Error('Requires exactly dsh 0.4.0-rc.2')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const state = resolve(stateDir),
   profile = join(state, 'profiles', 'dota-learning')

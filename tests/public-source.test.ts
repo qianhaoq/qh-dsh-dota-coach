@@ -1,8 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import Tools from '@deepseek-ai/dsh-tools'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { executeTool, installTestTools } from './dsh-host.ts'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -23,8 +22,7 @@ const post = {
 test('official source dispatch keeps reference provenance and refuses public tactical export', async () => {
   const home = await mkdtemp(join(tmpdir(), 'dota-official-reference-'))
   const ctx = new Context()
-  new SystemPrompt(ctx, {})
-  new Tools(ctx, {})
+  installTestTools(ctx)
   const service = new CoachService(ctx, Config({ memoryEnabled: false }), home, '.')
   ctx.tools.register(
     defineTool({
@@ -50,7 +48,7 @@ test('official source dispatch keeps reference provenance and refuses public tac
     ctx.tools.register(tool)
   const call = async (name: string, args: Record<string, unknown>) =>
     (
-      await ctx.tools.execute({
+      await executeTool(ctx, {
         callId: 'official-contract' as never,
         name,
         arguments: args,
@@ -207,12 +205,11 @@ test('private routes, redirects, removal, wrong post and HTML are rejected', asy
 })
 test('learning profile policy denies promotion, principles and unrelated tools at the host seam', async () => {
   const ctx = new Context()
-  new SystemPrompt(ctx, {})
-  new Tools(ctx, {})
+  installTestTools(ctx)
   const fiber = ctx.plugin({ apply }, { learningOnly: true, sourceUrl: url })
   await fiber.inertia
   try {
-    const result = await ctx.tools.execute({
+    const result = await executeTool(ctx, {
       callId: 'policy' as never,
       name: 'reddit_json',
       arguments: { url: 'http://localhost/' },
@@ -234,7 +231,7 @@ test('learning profile policy denies promotion, principles and unrelated tools a
         },
       }),
     )
-    const denied = await ctx.tools.execute({
+    const denied = await executeTool(ctx, {
       callId: 'promote' as never,
       name: 'dota_kb',
       arguments: { action: 'export' },
@@ -262,7 +259,7 @@ test('learning profile policy denies promotion, principles and unrelated tools a
           },
         }),
       )
-      const refused = await ctx.tools.execute({
+      const refused = await executeTool(ctx, {
         callId: `deny-${name}` as never,
         name,
         arguments: args,

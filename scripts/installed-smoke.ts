@@ -1,18 +1,15 @@
 /** Install the release through the supported DSH profile CLI, then exercise the shipped Host. */
 import { createRequire } from 'node:module'
+import { cli } from './dsh-cli.ts'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
-import Tools from '@deepseek-ai/dsh-tools'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { executeTool, installTestTools } from '../tests/dsh-host.ts'
 import Typert from '@deepseek-ai/dsh-typert-registry'
 import assert from 'node:assert/strict'
-const require = createRequire(import.meta.url)
-const manifestFile = require.resolve('@deepseek-ai/dsh/package.json')
-const cli = join(dirname(manifestFile), JSON.parse(await readFile(manifestFile, 'utf8')).bin.dsh)
 const version = JSON.parse(await readFile('packages/coach/package.json', 'utf8')).version
 const platform = process.platform === 'win32' ? 'windows' : process.platform
 const archive = resolve(
@@ -30,8 +27,7 @@ try {
   const entry = profileRequire.resolve('@qianhaoq/dsh-dota-coach'),
     plugin = await import(pathToFileURL(entry).href)
   const ctx = new Context()
-  new SystemPrompt(ctx, {})
-  new Tools(ctx, {})
+  installTestTools(ctx)
   new Typert(ctx)
   fiber = ctx.plugin(plugin, {
     homeDir: join(home, 'dota-coach'),
@@ -40,7 +36,7 @@ try {
     skillEnabled: false,
   })
   await fiber.inertia
-  const result = await ctx.tools.execute({
+  const result = await executeTool(ctx, {
     callId: 'installed-source' as never,
     name: 'dota_source',
     arguments: {
@@ -54,7 +50,7 @@ try {
   })
   assert.equal(result.isError, false)
   assert.equal((result.value as { ok: boolean }).ok, true)
-  const status = await ctx.tools.execute({
+  const status = await executeTool(ctx, {
     callId: 'installed-status' as never,
     name: 'dota_memory',
     arguments: { action: 'status' },

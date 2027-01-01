@@ -4,7 +4,7 @@
 
 - Add policy-preserving video discovery through installed `bili_search` / `yt_search` tools; discovery results never become learned evidence by themselves.
 - Export explicitly selected public knowledge summaries to `export/site/knowledge.v1.json`, retaining source URLs, locators, capture dates and hashes while excluding private records.
-- Preserve the pinned DSH 0.2.1-rc.3 runtime and all existing replay, memory and training behavior.
+- Pin DSH 0.4.0-rc.2 and migrate nested tool calls, permission checks and native/PTC acceptance. Node must satisfy `^24.22.3 || >=26.13.1`.
 
 ## 0.6.4 — M0 match derived facts
 
