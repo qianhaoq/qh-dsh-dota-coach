@@ -10,7 +10,7 @@ Evidence-linked Dota 2 post-match coaching with local MemOS knowledge, replay ex
 dsh plugin --profile web add @qianhaoq/dsh-dota-coach@latest
 ```
 
-进入 **插件 → 刷新 → Dota 教练 → 更新到…**，确认新版本即可。只有兼容当前宿主的新版会出现。源码或本地归档用户先在同一配置中用 npm 包名重新安装一次，保留原数据目录。系统自动选择平台包，请保持可选依赖开启，无需单独安装提取器。
+进入 **插件 → 刷新 → Dota 教练 → 升级到…**，核对版本后点 **更新**。只有兼容当前宿主的新版会出现。源码或本地归档用户先在同一配置中用 npm 包名重新安装一次，保留原数据目录。系统自动选择平台包，请保持可选依赖开启，无需单独安装提取器。
 
 Refresh **Plugins** and choose **Update to…** when a compatible version appears. Keep optional dependencies enabled. [Offline archives and checksums](https://github.com/qianhaoq/qh-dsh-dota-coach/releases).
 
