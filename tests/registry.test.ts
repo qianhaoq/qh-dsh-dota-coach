@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { binary, runtimeRoot, target } from '../packages/coach/src/runtime.ts'
@@ -8,7 +8,8 @@ import { extractor } from '../packages/coach/src/replay.ts'
 import { Config } from '../packages/coach/src/config.ts'
 
 test('local bundles keep their extractor. npm needs a complete, matching native runtime', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'coach-registry-'))
+  // Node resolves the native package to a physical path, including macOS /var → /private/var.
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'coach-registry-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const manifest = join(root, 'package.json')
   const version = '1.2.3'
