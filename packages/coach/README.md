@@ -2,11 +2,17 @@
 
 Evidence-linked Dota 2 post-match coaching with local MemOS knowledge, replay extraction, and an immersive in-plugin Coach / Journal workspace. DSH owns the conversation and model credentials.
 
-需要 Node `^24.22.3 || >=26.13.1` 和 DSH `0.4.0-rc.2`。以下为 Linux x64 安装示例。
+需要 Node `^24.22.3 || >=26.13.1` 和 DSH `0.4.0-rc.2`。
+
+在 DSH 的 **插件** 页面安装 npm 组合包 `@qianhaoq/dsh-dota-coach`，或在终端运行以下命令并重启对应的配置。
 
 ```sh
-dsh plugin --profile web add ./qh-dsh-dota-coach-0.6.5-linux-x64.tgz
+dsh plugin --profile web add @qianhaoq/dsh-dota-coach@latest
 ```
+
+进入 **插件 → 刷新 → Dota 教练 → 更新到…**，确认新版本即可。只有兼容当前宿主的新版会出现。源码或本地归档用户先在同一配置中用 npm 包名重新安装一次，保留原数据目录。系统自动选择平台包，请保持可选依赖开启，无需单独安装提取器。
+
+Refresh **Plugins** and choose **Update to…** when a compatible version appears. Keep optional dependencies enabled. [Offline archives and checksums](https://github.com/qianhaoq/qh-dsh-dota-coach/releases).
 
 Open **Dota coach / Dota 教练** in the DSH sidebar. Enter an OpenDota account ID or a match ID. Runtime dependencies and the platform extractor are included; no Go build or database service is required. Data defaults to `$DSH_HOME/dota-coach` (`~/.dsh/dota-coach`).
 

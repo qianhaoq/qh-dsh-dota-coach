@@ -27,6 +27,16 @@ A2UI 让 AI 根据分析与追问编排回放片段、选择对比、资源快�
 
 当前源码需要 Node `^24.22.3 || >=26.13.1` 和 DSH **0.4.0-rc.2**。用 `dsh --version` 核对宿主。使用旧宿主 `0.2.1-rc.3` 时，可下载匹配的 [v0.1.1 平台包](https://github.com/qianhaoq/qh-dsh-dota-coach/releases/tag/v0.1.1)，或从[升级前源码](https://github.com/qianhaoq/qh-dsh-dota-coach/archive/0f832129de1b5fb2e88eea80ddbabac28d0e414a.zip)自行构建。
 
+在 DSH 的 **插件** 页面安装 npm 组合包 `@qianhaoq/dsh-dota-coach`，或在终端运行以下命令并重启对应的配置。
+
+```sh
+dsh plugin --profile web add @qianhaoq/dsh-dota-coach@latest
+```
+
+进入 **插件 → 刷新 → Dota 教练 → 更新到…**，确认新版本即可。只有兼容当前宿主的新版会出现。源码或本地归档用户先在同一配置中用 npm 包名重新安装一次，保留原数据目录。系统自动选择平台包，请保持可选依赖开启，无需单独安装提取器。
+
+**离线安装**
+
 可用下方开发命令构建本地包。使用 [Releases](https://github.com/qianhaoq/qh-dsh-dota-coach/releases) 时，按发布说明核对宿主版本、平台和 `SHA256SUMS`。以下为 Linux 本地构建示例。
 
 ```sh

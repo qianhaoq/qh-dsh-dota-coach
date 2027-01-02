@@ -1,4 +1,5 @@
 /** Build one platform archive with vendored runtime dependencies and its extractor. */
+import { packageNpm } from './package-npm.ts'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, readFile, writeFile, readdir, rm, copyFile, cp } from 'node:fs/promises'
 import { join, resolve, basename } from 'node:path'
@@ -103,6 +104,7 @@ try {
         .digest('hex')}  ${name}`,
     )
   await writeFile(join(dist, `SHA256SUMS-${platform}-${arch}`), lines.join('\n') + '\n')
+  if (process.argv.includes('--npm')) await packageNpm(portableRoot, dist, manifest, bundled)
   console.log(`Built ${archive} with ${Object.keys(bundled).length} locked runtime packages`)
 } finally {
   await rm(temp, { recursive: true, force: true })

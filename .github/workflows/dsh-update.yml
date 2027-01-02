@@ -1,7 +1,7 @@
 # Check npm latest on main. Dry runs never write to GitHub.
 # Only verified, CI-green upgrades are approved and merged. Drafts stay manual.
 # Pause a PR with no-auto-merge, or future runs with DSH_UPDATES_PAUSED=true.
-# https://github.com/qianhaoq/devflow-gates/blob/b88d1199946371e989efc9e5234e710c9ec21fbf/docs/DSH_UPDATE.md
+# https://github.com/qianhaoq/devflow-gates/blob/e7931da8be9bfb6905cbfc6db23bf86497203d5e/docs/DSH_UPDATE.md
 name: DSH update
 
 on:
@@ -39,7 +39,7 @@ jobs:
       actions: read
       checks: read
       statuses: read
-    uses: qianhaoq/devflow-gates/.github/workflows/dsh-update.yml@b88d1199946371e989efc9e5234e710c9ec21fbf # devflow-gates#37
+    uses: qianhaoq/devflow-gates/.github/workflows/dsh-update.yml@e7931da8be9bfb6905cbfc6db23bf86497203d5e # devflow-gates#39
     # Forward only the name. Its value exists only in the main-only dsh-publisher environment.
     secrets:
       DSH_APP_PRIVATE_KEY: ${{ secrets.DSH_APP_PRIVATE_KEY }}
@@ -48,3 +48,33 @@ jobs:
       verify_publisher: ${{ inputs.verify_publisher || false }}
       target: ${{ inputs.target || 'latest' }}
       dry_run: ${{ github.event_name != 'schedule' && inputs.dry_run }}
+
+  # Actions merges can suppress push. Request a check of fresh main without
+  # passing a ref, version, artifact or the opener's credentials.
+  release-check:
+    needs: watch
+    if: >-
+      !cancelled() && needs.watch.result == 'success' && github.ref == 'refs/heads/main' &&
+      vars.DSH_NPM_ENABLED == 'true' && vars.DSH_UPDATES_PAUSED != 'true' &&
+      (github.event_name == 'schedule' || (inputs.target == 'latest' && !inputs.dry_run))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Reconcile the published plugin with main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=dsh-plugin-release-check
+
+  release-check-alert:
+    needs: release-check
+    if: always() && (needs.release-check.result == 'failure' || needs.release-check.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: qianhaoq/devflow-gates/scripts/dsh-release/alert@e7931da8be9bfb6905cbfc6db23bf86497203d5e # devflow-gates#39
+        with:
+          result: failure

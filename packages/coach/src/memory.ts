@@ -1,3 +1,7 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { runtimeRoot } from './runtime.ts'
 import { Worker } from 'node:worker_threads'
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
@@ -36,7 +40,9 @@ export class KnowledgeMemory {
     home: string,
     private cfg: CoachConfig,
   ) {
-    this.worker = new Worker(new URL('./memory-worker.js', import.meta.url), {
+    const local = new URL('./memory-worker.js', import.meta.url)
+    const worker = existsSync(local) ? local : join(runtimeRoot(fileURLToPath(new URL('..', import.meta.url))), 'lib', 'memory-worker.js')
+    this.worker = new Worker(worker, {
       workerData: {
         home,
         embeddingModel: cfg.memoryEmbeddingModel,

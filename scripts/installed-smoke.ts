@@ -1,8 +1,9 @@
 /** Install the release through the supported DSH profile CLI, then exercise the shipped Host. */
 import { createRequire } from 'node:module'
+import { runtimeRoot } from '../packages/coach/src/runtime.ts'
 import { cli } from './dsh-cli.ts'
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -18,7 +19,19 @@ const archive = resolve(
 const home = await mkdtemp(join(tmpdir(), 'dota-installed-'))
 let fiber: ReturnType<Context['plugin']> | undefined
 try {
-  execFileSync(process.execPath, [cli, 'plugin', '--profile', 'web', 'add', archive], {
+  const registry = process.argv[2] === '--registry'
+  if (registry) {
+    assert.match(process.argv[3], /^http:\/\/127\.0\.0\.1:\d+\/$/)
+    execFileSync(process.execPath, [cli, 'plugin', '--profile', 'web', 'list'], {
+      env: { ...process.env, DSH_HOME: home },
+    })
+    await appendFile(
+      join(home, 'profiles/web/pnpm-workspace.yaml'),
+      `\nregistries:\n  "@qianhaoq": ${process.argv[3]}\n`,
+    )
+  }
+  const spec = registry ? `@qianhaoq/dsh-dota-coach@${version}` : archive
+  execFileSync(process.execPath, [cli, 'plugin', '--profile', 'web', 'add', spec], {
     env: { ...process.env, DSH_HOME: home },
     stdio: 'inherit',
     maxBuffer: 20_000_000,
@@ -60,9 +73,12 @@ try {
   assert.match(JSON.stringify(status.value), /2.0.21/)
   await fiber.restart()
   assert.ok(ctx.tools.get('dota_status'))
+  const root = resolve(dirname(entry), '..')
+  const native = registry ? runtimeRoot(root) : root
+  if (registry) assert.notEqual(native, root)
   const bin = join(
-    dirname(entry),
-    '../bin',
+    native,
+    'bin',
     `dota-extract-${process.platform === 'win32' ? 'windows' : process.platform}-${process.arch}${process.platform === 'win32' ? '.exe' : ''}`,
   )
   const output = execFileSync(
