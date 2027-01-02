@@ -15,6 +15,7 @@ on:
       - '.github/dsh-compat.json'
       - '.github/workflows/dsh-compat.yml'
       - '.github/workflows/dsh-update.yml'
+      - '.github/workflows/dsh-publish.yml'
   workflow_dispatch:
     inputs:
       target:
@@ -27,7 +28,7 @@ permissions:
 
 jobs:
   dsh:
-    uses: qianhaoq/devflow-gates/.github/workflows/dsh-compat.yml@b88d1199946371e989efc9e5234e710c9ec21fbf # devflow-gates#37
+    uses: qianhaoq/devflow-gates/.github/workflows/dsh-compat.yml@e7931da8be9bfb6905cbfc6db23bf86497203d5e # devflow-gates#39
     with:
       target: ${{ inputs.target || 'latest' }}
       go_version: '1.27.3'

@@ -1,3 +1,4 @@
+import { binary, runtimeRoot } from './runtime.ts'
 import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
@@ -11,14 +12,7 @@ import { download } from './http.ts'
 import type { RecordValue } from './types.ts'
 import { TRACE_VERSION, indexTactical, readScene } from './scene.ts'
 export function extractor(config: CoachConfig, pkg: string): string {
-  return (
-    config.extractBin ||
-    join(
-      pkg,
-      'bin',
-      `dota-extract-${process.platform === 'win32' ? 'windows' : process.platform}-${process.arch}${process.platform === 'win32' ? '.exe' : ''}`,
-    )
-  )
+  return config.extractBin || join(runtimeRoot(pkg), 'bin', binary)
 }
 /** Resolves only after the process exits, including abort/timeout paths. */
 export async function runExtractor(

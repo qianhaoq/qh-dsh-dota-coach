@@ -1,0 +1,38 @@
+# Only a baseline change or an authenticated main reconciliation can publish.
+# The periodic handoff also covers merges made with GITHUB_TOKEN.
+name: DSH plugin delivery
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/dsh-compat.json']
+  repository_dispatch:
+    types: [dsh-plugin-release-check]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and test all packages without publishing or notifying
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dsh-plugin-delivery-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  delivery:
+    if: >-
+      github.ref == 'refs/heads/main' && vars.DSH_UPDATES_PAUSED != 'true' &&
+      (github.event_name != 'repository_dispatch' || github.actor == 'github-actions[bot]') &&
+      (vars.DSH_NPM_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run))
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      issues: write
+    uses: qianhaoq/devflow-gates/.github/workflows/dsh-publish.yml@e7931da8be9bfb6905cbfc6db23bf86497203d5e # devflow-gates#39
+    with:
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}

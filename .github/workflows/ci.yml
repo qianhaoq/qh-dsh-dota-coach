@@ -44,7 +44,9 @@ jobs:
       - run: pnpm check
       - run: go test ./...
         working-directory: packages/coach/go
-      - run: pnpm pack:release
+      - run: pnpm pack:release --npm
+      - name: Install the registry bundle with its exact native package
+        run: pnpm exec tsx scripts/npm-smoke.ts
       - name: Clean DSH installation and shipped parser
         run: pnpm exec tsx scripts/installed-smoke.ts
       - name: Optional live OpenDota and replay acceptance
@@ -55,7 +57,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.target }}
-          path: dist/*
+          path: |
+            dist/*
+            !dist/plugin.tgz
+            !dist/${{ matrix.target }}.tgz
           if-no-files-found: error
           retention-days: 7
   browser:
