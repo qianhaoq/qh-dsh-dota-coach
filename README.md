@@ -29,11 +29,14 @@ A2UI 让 AI 根据分析与追问编排回放片段、选择对比、资源快�
 
 在 DSH 的 **插件** 页面安装 npm 组合包 `@qianhaoq/dsh-dota-coach`，或在终端运行以下命令并重启对应的配置。
 
+从本地归档或源码迁移时，先退出 DSH，在原配置中执行一次下面的命令。pnpm 的新包等待期可能让 `@latest` 选中旧版，先查询 npm 版本号再按该版本安装。
+
 ```sh
-dsh plugin --profile web add @qianhaoq/dsh-dota-coach@latest
+plugin_version=$(npm view @qianhaoq/dsh-dota-coach@latest version --prefer-online)
+dsh plugin --profile web add "@qianhaoq/dsh-dota-coach@${plugin_version:?}" --save-exact
 ```
 
-进入 **插件 → 刷新 → Dota 教练 → 升级到…**，核对版本后点 **更新**。只有兼容当前宿主的新版会出现。源码或本地归档用户先在同一配置中用 npm 包名重新安装一次，保留原数据目录。系统自动选择平台包，请保持可选依赖开启，无需单独安装提取器。
+进入 **插件 → 刷新 → Dota 教练 → 升级到…**，核对版本后点 **更新**。只有兼容当前宿主的新版会出现。迁移时保留原数据目录。系统自动选择平台包，请保持可选依赖开启，无需单独安装提取器。
 
 **离线安装**
 

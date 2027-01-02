@@ -8,13 +8,16 @@ The immersive Coach / Journal workspace keeps the map, questions, explanations a
 
 This checkout requires Node `^24.22.3 || >=26.13.1` and DSH `0.4.0-rc.2`. Check `dsh --version` before installing. For DSH `0.2.1-rc.3`, use [release v0.1.1](https://github.com/qianhaoq/qh-dsh-dota-coach/releases/tag/v0.1.1) or build the [previous revision](https://github.com/qianhaoq/qh-dsh-dota-coach/archive/0f832129de1b5fb2e88eea80ddbabac28d0e414a.zip).
 
-Install `@qianhaoq/dsh-dota-coach` from npm in DSH **Plugins**, or run the command below and restart the selected profile.
+Install `@qianhaoq/dsh-dota-coach` from npm in DSH **Plugins**, or run the commands below and restart the selected profile.
+
+For a local archive or checkout, close DSH and run these commands once in the same profile. They look up the exact npm version first because pnpm can resolve `@latest` to an older release during its waiting period.
 
 ```sh
-dsh plugin --profile web add @qianhaoq/dsh-dota-coach@latest
+plugin_version=$(npm view @qianhaoq/dsh-dota-coach@latest version --prefer-online)
+dsh plugin --profile web add "@qianhaoq/dsh-dota-coach@${plugin_version:?}" --save-exact
 ```
 
-Refresh **Plugins**, open Dota Coach and confirm **Update to…** when a compatible version appears. If you used a local archive or checkout, switch to the npm package once in the same profile. Keep optional dependencies enabled so the matching native package installs automatically.
+Refresh **Plugins**, open Dota Coach and confirm **Update to…** when a compatible version appears. Keep optional dependencies enabled so the matching native package installs automatically.
 
 **Offline installation**
 
